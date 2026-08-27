@@ -1,11 +1,13 @@
 const celulas = document.querySelectorAll('.celula');
 
-let tabuleiro = 
-[
-"","","",
-"","","",
-"","",""
+let tabuleiro = [
+    "", "", "",
+    "", "", "",
+    "", "", ""
 ];
+
+let jogoAtivo = true;
+let vezDoJogador = true;
 
 let combinacoesVitoria = [
     [0,1,2],
@@ -19,29 +21,28 @@ let combinacoesVitoria = [
 ];
 
 document.getElementById("botaoReiniciar").addEventListener('click', iniciarJogo);
+celulas.forEach(celula => celula.addEventListener('click', tratarClique));
 
 function iniciarJogo(){
 
     limparArrayTabuleiro();
+    jogoAtivo = true;
+    vezDoJogador = true;
 
     celulas.forEach(celula =>{
         celula.textContent = "";
-        celula.replaceWith(celula.cloneNode(true));
-    });
-
-    const novasCelulas = document.querySelectorAll('.celula');
-    novasCelulas.forEach(celula => {
-        celula.addEventListener('click', tratarClique, { once: true });
     });
 }
 
 function tratarClique(evento) {
 
-    const celulasAtuais = document.querySelectorAll('.celula');
+    if (!jogoAtivo || !vezDoJogador) {
+        return;
+    }
 
-    const indice = Array.from(celulasAtuais).indexOf(evento.target);
+    const indice = Array.from(celulas).indexOf(evento.currentTarget);
 
-    if (tabuleiro[indice] !== "") {
+    if (indice === -1 || tabuleiro[indice] !== "") {
         return;
     }
 
@@ -50,48 +51,54 @@ function tratarClique(evento) {
 
     console.log("Jogador: ", tabuleiro);
 
-    if(verificarVitoria()){
+    if (verificarVitoria()) {
+        finalizarPartida(`Jogador ${tabuleiro[indice]} venceu!`);
         return;
     }
 
-    if(verificarEmpate()){
-        alert("Empate!");
-        iniciarJogo();
+    if (verificarEmpate()) {
+        finalizarPartida("Empate!");
         return;
     }
 
-    jogarIA()
+    vezDoJogador = false;
+    jogarIA();
 }
 
 function jogarIA() {
 
+    if (!jogoAtivo) {
+        return;
+    }
+
     const melhorJogada = melhorMovimento();
 
-    if(melhorJogada !== -1){
+    if (melhorJogada !== -1) {
 
         tabuleiro[melhorJogada] = "O";
 
-        const celulasAtuais = document.querySelectorAll('.celula');
-
-        celulasAtuais[melhorJogada].textContent = "O";
+        celulas[melhorJogada].textContent = "O";
 
         console.log("IA: ", tabuleiro);
 
     }
 
-    if(verificarVitoria()){
+    if (verificarVitoria()) {
+        finalizarPartida(`Jogador ${tabuleiro[melhorJogada]} venceu!`);
         return;
     }
 
-    if(verificarEmpate()){
-        alert("Empate!");
-        iniciarJogo();
+    if (verificarEmpate()) {
+        finalizarPartida("Empate!");
+        return;
     }
+
+    vezDoJogador = true;
 }
 
 function minimax(tabuleiro, profundidade, isMax) {
 
-    const resultado = avaliar(tabuleiro);
+    const resultado = avaliar(tabuleiro, profundidade);
 
     if (resultado !== null) {
         return resultado;
@@ -107,7 +114,7 @@ function minimax(tabuleiro, profundidade, isMax) {
 
                 tabuleiro[i] = "O";
 
-                let pontuacao = minimax(
+                    let pontuacao = minimax(
                     tabuleiro,
                     profundidade + 1,
                     false
@@ -169,7 +176,7 @@ function melhorMovimento() {
 
             let pontuacao = minimax(
                 tabuleiro,
-                0,
+                1,
                 false
             );
 
@@ -188,7 +195,7 @@ function melhorMovimento() {
     return movimento;
 }
 
-function avaliar(tabuleiro) {
+function avaliar(tabuleiro, profundidade) {
 
     // Verifica todas as possibilidades de vitória
     for (let combinacao of combinacoesVitoria) {
@@ -205,17 +212,20 @@ function avaliar(tabuleiro) {
 
             // IA venceu
             if (tabuleiro[a] === "O") {
-                return 10;
+                return 10 - profundidade;
             }
 
             // Jogador venceu
             if (tabuleiro[a] === "X") {
-                return -10;
+                return profundidade - 10;
             }
         }
     }
 
-    // Se não há vencedor
+    if (!tabuleiro.includes("")) {
+        return 0;
+    }
+
     return null;
 }
 
@@ -234,11 +244,6 @@ function verificarVitoria() {
             tabuleiro[a] === tabuleiro[b] &&
             tabuleiro[b] === tabuleiro[c]
         ) {
-
-            alert(`Jogador ${tabuleiro[a]} venceu!`);
-
-            iniciarJogo();
-
             return true;
         }
     }
@@ -247,10 +252,8 @@ function verificarVitoria() {
 }
 
 function verificarEmpate() {
-
     for (let i = 0; i < tabuleiro.length; i++) {
-
-        if (tabuleiro[i] === "") {
+        if(tabuleiro[i] === ""){
             return false;
         }
     }
@@ -260,42 +263,18 @@ function verificarEmpate() {
 
 function limparArrayTabuleiro(){
     tabuleiro = [
-    "","","",
-    "","","",
-    "","",""
-    ]
-
+        "", "", "",
+        "", "", "",
+        "", "", ""
+    ];
 }
 
-function verificarVitoria(){
-
-    for(let i = 0; i < combinacoesVitoria.length; i++){
-        const combinacao = combinacoesVitoria[i];
-        const a = combinacao[0];
-        const b = combinacao[1];
-        const c = combinacao[2];
-
-        if(tabuleiro[a] != "" && tabuleiro[a] === tabuleiro[b] && tabuleiro[b] === tabuleiro[c]){
-            alert(`Jogador ${tabuleiro[a]} venceu!`);
-            iniciarJogo();
-            break;
-        }
-        if (verificarEmpate()) {
-        alert("Empate!");
+function finalizarPartida(mensagem) {
+    jogoAtivo = false;
+    setTimeout(() => {
+        alert(mensagem);
         iniciarJogo();
-        }
-    }
-}
-
-function verificarEmpate(){
-
-    for(let i = 0; i < tabuleiro.length; i++){
-        if(tabuleiro[i] === ""){
-            return false;
-        }
-    }
-
-    return true;
+    }, 0);
 }
 
 iniciarJogo();
